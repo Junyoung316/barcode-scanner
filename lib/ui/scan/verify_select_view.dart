@@ -116,10 +116,24 @@ class _VerifySelectViewState extends ConsumerState<VerifySelectView> {
           onPressed: picked == null
               ? null
               : () => ref.read(scanControllerProvider.notifier).chooseBaseline(picked),
-          child: Text(
-            picked == null ? '상품을 골라주세요' : '${picked.option.isEmpty ? picked.name : picked.option} 검수 시작',
-            overflow: TextOverflow.ellipsis,
-          ),
+          // 고른 상품이 무엇인지 알 수 있게 상품명(윗줄)과 옵션(아랫줄)을 함께 보여 준다
+          style: picked != null && picked.option.isNotEmpty
+              ? FilledButton.styleFrom(minimumSize: const Size.fromHeight(58))
+              : null,
+          child: picked == null
+              ? const Text('상품을 골라주세요')
+              : picked.option.isEmpty
+                  ? Text('${picked.name} 검수 시작', maxLines: 1, overflow: TextOverflow.ellipsis)
+                  : Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(
+                        picked.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xDDFFFFFF)),
+                      ),
+                      const SizedBox(height: 1),
+                      Text('${picked.option} · 검수 시작', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ]),
         ),
       ),
     ]);
