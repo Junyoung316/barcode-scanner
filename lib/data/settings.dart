@@ -1,0 +1,52 @@
+import '../config.dart';
+
+/// Prefs 테이블의 키
+class PrefKeys {
+  static const sheetId = 'sheet.id';
+  static const sheetTitle = 'sheet.title';
+  static const productTab = 'sheet.productTab';
+  static const logTab = 'sheet.logTab';
+  static const lastSync = 'sheet.lastSync';
+  static String column(String field) => 'col.$field';
+
+  static const sound = 'scan.sound';
+  static const vibrate = 'scan.vibrate';
+  static const bluetooth = 'scan.bluetooth';
+}
+
+/// 설정 화면과 동기화에서 쓰는 값 묶음
+class AppSettings {
+  const AppSettings(this._raw);
+  final Map<String, String> _raw;
+
+  String? get sheetId => _raw[PrefKeys.sheetId];
+  String get sheetTitle => _raw[PrefKeys.sheetTitle] ?? '';
+  String? get productTab => _raw[PrefKeys.productTab];
+
+  /// 비어 있으면 기록을 시트로 보내지 않는다.
+  String? get logTab {
+    final v = _raw[PrefKeys.logTab];
+    return (v == null || v.isEmpty) ? null : v;
+  }
+
+  DateTime? get lastSync => DateTime.tryParse(_raw[PrefKeys.lastSync] ?? '');
+
+  /// field: name / option / barcode / image → 시트의 열 이름
+  String column(String field) => _raw[PrefKeys.column(field)] ?? AppConfig.defaultColumns[field]!;
+
+  bool get sound => _raw[PrefKeys.sound] != 'false';
+  bool get vibrate => _raw[PrefKeys.vibrate] != 'false';
+  bool get bluetooth => _raw[PrefKeys.bluetooth] == 'true';
+
+  bool get isSheetReady => sheetId != null && productTab != null;
+}
+
+/// 시트 주소(URL)나 ID 문자열에서 스프레드시트 ID 만 꺼낸다.
+String? parseSpreadsheetId(String input) {
+  // 터미널 등을 거쳐 복사하면 특수문자 앞에 \ 가 붙는 경우가 있다
+  final s = input.trim().replaceAll(r'\', '');
+  final m = RegExp(r'/spreadsheets/d/([a-zA-Z0-9-_]+)').firstMatch(s);
+  if (m != null) return m.group(1);
+  if (RegExp(r'^[a-zA-Z0-9-_]{20,}$').hasMatch(s)) return s;
+  return null;
+}

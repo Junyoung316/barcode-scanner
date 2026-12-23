@@ -1,0 +1,64 @@
+name: barcode_scanner
+description: 라벨 프린터와 같은 구글 시트로 상품을 조회하고 라벨을 검수하는 바코드 스캐너 앱
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.8.0
+  flutter: '>=3.32.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # 상태 관리
+  flutter_riverpod: ^3.0.0
+
+  # 구글 로그인 + 시트
+  google_sign_in: ^7.0.0
+  extension_google_sign_in_as_googleapis_auth: ^3.0.0
+  googleapis: '>=14.0.0 <20.0.0'
+  googleapis_auth: ^2.0.0
+  http: ^1.2.0
+
+  # 바코드 스캔
+  mobile_scanner: ^7.0.0
+
+  # 스캔 효과음
+  audioplayers: ^6.8.0
+
+  # 로컬 DB
+  drift: ^2.26.0
+  drift_flutter: '>=0.2.4 <0.4.0'
+
+  # 글꼴
+  google_fonts: ^6.2.1
+  intl: '>=0.19.0 <0.21.0'
+  image_picker: ^1.2.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  drift_dev: ^2.26.0
+  build_runner: ^2.4.0
+  flutter_launcher_icons: ^0.14.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sounds/
+
+dependency_overrides:
+  # analyzer 14.8.0 + build_runner 2.17.1 호환 문제 회피 (build_runner 가 고쳐지면 삭제)
+  analyzer: '>=14.3.0 <14.8.0'
+# 앱 아이콘: assets/icon 의 그림으로 iOS · Android 아이콘을 만든다.
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/icon/app_icon.png
+  ios: true
+  remove_alpha_ios: true
+  android: true
+  min_sdk_android: 24
+  adaptive_icon_background: "#2257DC"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
