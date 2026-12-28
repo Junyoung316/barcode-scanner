@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../config.dart';
 import '../../data/auth.dart';
 import '../../data/db.dart';
+import '../../data/settings.dart';
 import '../../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -64,11 +65,7 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
     });
   }
 
-  /// 붙여 넣은 번호의 공백 · 줄바꿈을 없앤다. (쿠팡 바코드 "s0038…" 처럼 소문자로 들어오면 대문자로)
-  static String _normalizeBarcode(String raw) {
-    final v = raw.replaceAll(RegExp(r'\s'), '');
-    return RegExp(r'^s\d{13}$').hasMatch(v) ? v.toUpperCase() : v;
-  }
+  static String _normalizeBarcode(String raw) => normalizeBarcode(raw);
 
   @override
   void dispose() {
@@ -86,7 +83,7 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
     });
     final sync = ref.read(syncServiceProvider);
     final name = _name!.text.trim(), option = _option.text.trim(), image = _image.text.trim();
-    final barcode = widget.asksBarcode ? _normalizeBarcode(_barcode.text) : widget.barcode;
+    final barcode = _normalizeBarcode(widget.asksBarcode ? _barcode.text : widget.barcode);
     if (widget.asksBarcode) {
       // 이미 있는 바코드를 다시 등록하지 않게 (휴대폰에 불러 둔 상품 목록 기준)
       final dup = await ref.read(databaseProvider).productByBarcode(barcode);

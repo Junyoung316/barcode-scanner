@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config.dart';
 import '../../data/db.dart';
+import '../../data/settings.dart';
 import '../../providers.dart';
 import 'scan_feedback.dart';
 
@@ -119,7 +120,7 @@ class ScanController extends Notifier<ScanState> {
   /// manual=false (카메라): 같은 바코드가 계속 보이는 동안은 한 번만 처리하고,
   /// rescanGap 이상 안 보였다가 다시 보이면 새 상품으로 처리한다.
   Future<void> handleCode(String raw, {bool manual = false}) async {
-    final code = raw.trim();
+    final code = normalizeBarcode(raw);
     if (code.isEmpty) return;
     final now = DateTime.now();
     final stillInView = code == _lastCode && now.difference(_lastSeen) < AppConfig.rescanGap;

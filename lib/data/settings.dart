@@ -41,6 +41,13 @@ class AppSettings {
   bool get isSheetReady => sheetId != null && productTab != null;
 }
 
+/// 바코드 정리: 공백 · 줄바꿈을 없애고, 쿠팡 바코드처럼 "S + 숫자" 인데 s 가 소문자로 들어오면 대문자로 바꾼다.
+/// 스캔 · 직접 입력 · 붙여넣기 등 바코드가 들어오는 모든 곳에서 쓴다 (조회와 시트에 같은 값이 들어가게).
+String normalizeBarcode(String raw) {
+  final v = raw.replaceAll(RegExp(r'\s'), '');
+  return RegExp(r'^s\d+$').hasMatch(v) ? v.toUpperCase() : v;
+}
+
 /// 시트 주소(URL)나 ID 문자열에서 스프레드시트 ID 만 꺼낸다.
 String? parseSpreadsheetId(String input) {
   // 터미널 등을 거쳐 복사하면 특수문자 앞에 \ 가 붙는 경우가 있다
