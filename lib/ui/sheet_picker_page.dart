@@ -305,6 +305,8 @@ class _Picker<T> extends StatelessWidget {
           const Spacer(),
           DropdownButton<T>(
             value: value,
+            // 버튼 폭은 가장 긴 항목에 맞춰지므로, 고른 값이 짧아도 오른쪽(화살표 옆)에 붙게 한다
+            alignment: AlignmentDirectional.centerEnd,
             underline: const SizedBox.shrink(),
             style: const TextStyle(fontSize: 14, color: AppColors.sub),
             items: [
@@ -313,7 +315,7 @@ class _Picker<T> extends StatelessWidget {
                   value: v,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 160),
-                    child: Text(text, overflow: TextOverflow.ellipsis),
+                    child: Text(text, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
                   ),
                 ),
             ],
