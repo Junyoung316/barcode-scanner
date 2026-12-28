@@ -72,6 +72,14 @@ class _ScanPageState extends ConsumerState<ScanPage> {
     return false;
   }
 
+  /// 스캔 없이 바코드 번호를 입력해서 등록 (쿠팡에서 발급받은 번호)
+  Future<void> _registerNew() async {
+    final p = await Navigator.of(context).push<Product>(
+      MaterialPageRoute(builder: (_) => const RegisterProductPage()),
+    );
+    if (p != null) await ref.read(scanControllerProvider.notifier).showRegistered(p);
+  }
+
   Future<void> _register(String code) async {
     final p = await Navigator.of(context).push<Product>(
       MaterialPageRoute(builder: (_) => RegisterProductPage(barcode: code)),
@@ -182,7 +190,25 @@ class _ScanPageState extends ConsumerState<ScanPage> {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const PageHeader(title: '스캔', trailing: SheetStatusPill()),
+      PageHeader(
+        title: '스캔',
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (scan.mode == ScanMode.lookup) ...[
+            OutlinedButton.icon(
+              onPressed: _registerNew,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                visualDensity: VisualDensity.compact,
+              ),
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('상품 등록'),
+            ),
+            const SizedBox(width: 8),
+          ],
+          const SheetStatusPill(),
+        ]),
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         child: Segmented<ScanMode>(

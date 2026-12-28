@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../config.dart';
 import '../../data/auth.dart';
 import '../../data/db.dart';
 import '../../providers.dart';
@@ -17,12 +19,16 @@ class ProductDeleted {
 
 /// 시트에 없는 바코드를 상품 탭에 등록한다. 등록하면 [Product] 를 돌려준다.
 /// [existing] 을 주면 그 상품의 상품명 · 옵션 · 이미지를 고치는 화면이 된다.
+/// [barcode] 를 비워 두면 바코드도 입력받는다 (쿠팡에서 발급받은 번호를 붙여 넣어 등록).
 class RegisterProductPage extends ConsumerStatefulWidget {
-  const RegisterProductPage({super.key, required this.barcode, this.existing});
+  const RegisterProductPage({super.key, this.barcode = '', this.existing});
   final String barcode;
   final Product? existing;
 
   bool get isEdit => existing != null;
+
+  /// 바코드를 스캔하지 않고 등록 화면을 연 경우 (바코드 입력칸을 보여 준다)
+  bool get asksBarcode => !isEdit && barcode.isEmpty;
 
   @override
   ConsumerState<RegisterProductPage> createState() => _RegisterProductPageState();
@@ -31,6 +37,7 @@ class RegisterProductPage extends ConsumerStatefulWidget {
 class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
   final _form = GlobalKey<FormState>();
   TextEditingController? _name; // Autocomplete 가 만든 컨트롤러
+  late final _barcode = TextEditingController(text: widget.barcode);
   late final _option = TextEditingController(text: widget.existing?.option ?? '');
   late final _image = TextEditingController(text: widget.existing?.imageUrl ?? '');
   List<String> _names = const [];
@@ -40,7 +47,8 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
 
   Future<void> _pickImage(ImageSource source) async {
     setState(() => _uploading = true);
-    final url = await pickAndUploadImage(context, ref, barcode: widget.barcode, source: source);
+    final code = _normalizeBarcode(_barcode.text);
+    final url = await pickAndUploadImage(context, ref, barcode: code.isEmpty ? 'product' : code, source: source);
     if (!mounted) return;
     setState(() {
       _uploading = false;
@@ -56,8 +64,15 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
     });
   }
 
+  /// 붙여 넣은 번호의 공백 · 줄바꿈을 없앤다. (쿠팡 바코드 "s0038…" 처럼 소문자로 들어오면 대문자로)
+  static String _normalizeBarcode(String raw) {
+    final v = raw.replaceAll(RegExp(r'\s'), '');
+    return RegExp(r'^s\d{13}$').hasMatch(v) ? v.toUpperCase() : v;
+  }
+
   @override
   void dispose() {
+    _barcode.dispose();
     _option.dispose();
     _image.dispose();
     super.dispose();
@@ -71,10 +86,22 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
     });
     final sync = ref.read(syncServiceProvider);
     final name = _name!.text.trim(), option = _option.text.trim(), image = _image.text.trim();
+    final barcode = widget.asksBarcode ? _normalizeBarcode(_barcode.text) : widget.barcode;
+    if (widget.asksBarcode) {
+      // 이미 있는 바코드를 다시 등록하지 않게 (휴대폰에 불러 둔 상품 목록 기준)
+      final dup = await ref.read(databaseProvider).productByBarcode(barcode);
+      if (dup != null) {
+        setState(() {
+          _saving = false;
+          _error = '이미 시트에 있는 바코드예요: ${AppConfig.labelName(dup.name, dup.option)}';
+        });
+        return;
+      }
+    }
     Future<Product> register() => widget.isEdit
         ? sync.updateProduct(widget.existing!, name: name, option: option, imageUrl: image)
         : sync.registerProduct(
-            barcode: widget.barcode,
+            barcode: barcode,
             name: name,
             option: option,
             imageUrl: image.isEmpty ? null : image,
@@ -205,9 +232,50 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), children: [
                 AppCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('바코드', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.sub)),
-                    const SizedBox(height: 6),
-                    SelectableText(widget.barcode, style: monoStyle(size: 18, color: AppColors.ink)),
+                    if (widget.asksBarcode) ...[
+                      Text.rich(
+                        const TextSpan(children: [
+                          TextSpan(text: '바코드'),
+                          TextSpan(text: ' *', style: TextStyle(color: AppColors.red)),
+                        ]),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.sub),
+                      ),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _barcode,
+                        autofocus: true,
+                        // 자동 수정 · 추천 단어가 끼어들지 않는 키보드
+                        keyboardType: TextInputType.visiblePassword,
+                        autocorrect: false,
+                        textInputAction: TextInputAction.next,
+                        style: monoStyle(size: 17, color: AppColors.ink),
+                        decoration: _deco('예: S0038159167725').copyWith(
+                          suffixIcon: IconButton(
+                            tooltip: '붙여넣기',
+                            icon: const Icon(Icons.content_paste, size: 20, color: AppColors.sub),
+                            onPressed: () async {
+                              final data = await Clipboard.getData(Clipboard.kTextPlain);
+                              final t = data?.text;
+                              if (t != null && t.trim().isNotEmpty) _barcode.text = _normalizeBarcode(t);
+                            },
+                          ),
+                        ),
+                        validator: (v) {
+                          final code = _normalizeBarcode(v ?? '');
+                          if (code.isEmpty) return '바코드를 입력해 주세요';
+                          return null;
+                        },
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text('쿠팡에서 발급받은 바코드 번호를 붙여 넣으세요. 띄어쓰기는 자동으로 빠져요.',
+                            style: TextStyle(fontSize: 12, color: AppColors.sub)),
+                      ),
+                    ] else ...[
+                      const Text('바코드', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.sub)),
+                      const SizedBox(height: 6),
+                      SelectableText(widget.barcode, style: monoStyle(size: 18, color: AppColors.ink)),
+                    ],
 
                     _label('상품명', required: true),
                     Autocomplete<String>(
