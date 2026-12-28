@@ -23,8 +23,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } on GoogleSignInException catch (e) {
       debugPrint('[login] ${e.code.name}: ${e.description} ${e.details ?? ''}');
       if (!mounted) return;
-      showError(context, '로그인하지 못했어요 (${e.code.name})\n${e.description ?? ''}');
+      // 스낵바는 금방 사라져서 오류 내용을 읽기 어렵다 → 닫을 때까지 남는 팝업으로 보여 준다
+      await showAppDialog(
+        context,
+        icon: Icons.error_outline,
+        tone: AppColors.red,
+        toneSoft: AppColors.redSoft,
+        title: '로그인하지 못했어요',
+        body: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(10)),
+          child: SelectableText(
+            '${e.code.name}${e.description == null ? '' : '\n${e.description}'}',
+            textAlign: TextAlign.center,
+            style: monoStyle(size: 12, color: AppColors.ink),
+          ),
+        ),
+        message: e.code == GoogleSignInExceptionCode.canceled && e.description == null
+            ? '로그인을 취소했어요. 다시 시도해 주세요.'
+            // 일반 사용자는 Google Cloud 설정을 고칠 수 없으니 관리자에게 넘기게 한다
+            : '관리자에게 문의해 주세요. 위 오류 내용을 함께 알려 주시면 빨리 해결할 수 있어요.',
+      );
     } catch (e) {
+      debugPrint('[login] $e');
       if (mounted) showError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
