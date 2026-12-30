@@ -246,7 +246,7 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
                         autocorrect: false,
                         textInputAction: TextInputAction.next,
                         style: monoStyle(size: 17, color: AppColors.ink),
-                        decoration: _deco('예: S0038159167725').copyWith(
+                        decoration: _deco('예: S0012345678901').copyWith(
                           suffixIcon: IconButton(
                             tooltip: '붙여넣기',
                             icon: const Icon(Icons.content_paste, size: 20, color: AppColors.sub),
@@ -288,7 +288,7 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
                           controller: controller,
                           focusNode: focusNode,
                           textInputAction: TextInputAction.next,
-                          decoration: _deco('예: 그린유니언 레인코트'),
+                          decoration: _deco('예: 샘플 에코백'),
                           validator: (v) => (v == null || v.trim().isEmpty) ? '상품명을 입력해 주세요' : null,
                           onFieldSubmitted: (_) => onSubmit(),
                         );
@@ -305,7 +305,7 @@ class _RegisterProductPageState extends ConsumerState<RegisterProductPage> {
                       TextFormField(
                         controller: _option,
                         textInputAction: TextInputAction.next,
-                        decoration: _deco('예: L 1개 그레이'),
+                        decoration: _deco('예: 네이비 L'),
                       ),
                     ],
 

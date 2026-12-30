@@ -129,7 +129,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
       icon: Icons.keyboard_outlined,
       title: '바코드 직접 입력',
       message: '라벨이 안 읽힐 때 바코드 숫자·문자를 입력해 주세요.',
-      hint: '예: 8809938511266',
+      hint: '예: 8801234567893',
       // 자동 수정 · 추천 단어가 끼어들지 않는 키보드
       keyboardType: TextInputType.visiblePassword,
       monospace: true,
